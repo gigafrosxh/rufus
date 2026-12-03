@@ -1,0 +1,15 @@
+__pycache__/
+*.py[cod]
+*.exe
+*.dll
+*.pdb
+*.zip
+*.app/
+dist/
+.venv/
+.env
+.env.*
+*.pem
+*.pfx
+*.key
+.DS_Store
