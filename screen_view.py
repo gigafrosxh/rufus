@@ -79,9 +79,12 @@ class ScreenView:
     async def close(self):
         if self.stream is not None:
             current, self.stream = self.stream, None
+            was_active = not self.stopped.is_set()
             self.stopped.set()
             current.cancel()
             await asyncio.gather(current, return_exceptions=True)
+            if was_active:
+                self.publish({"kind": "screen_share_off"})
 
     async def run(self, args):
         operation = args.get("operation")
@@ -121,8 +124,9 @@ class ScreenView:
         except (OSError, ValueError):
             self.publish({"kind": "tool_status", "text": "Bildschirmfreigabe beendet: Das Zielfenster oder der Desktop ist nicht mehr verfügbar."})
         finally:
-            stopped.set()
-            self.publish({"kind": "screen_share_off"})
+            if not stopped.is_set():
+                stopped.set()
+                self.publish({"kind": "screen_share_off"})
 
     def consume_point(self, x, y):
         snapshot, self.snapshot = self.snapshot, None
