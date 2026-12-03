@@ -105,12 +105,11 @@ class ScreenView:
             self.stopped = asyncio.Event()
             self.publish({"kind": "screen_share_on"})
             self.stream = asyncio.create_task(self.share(scope, target, self.stopped))
-        await self.commands.put({"kind": "screen_frame", "data": frame,
-                                 "stopped": self.stopped if operation == "freigabe_starten" else None})
         if operation == "ansehen":
             self.snapshot = (target, bounds, size, asyncio.get_running_loop().time()) if target else None
             return {"status": "Das aktuelle Bild wurde bereitgestellt.", "bereich": scope,
-                    "bild_breite": size[0], "bild_hoehe": size[1]}
+                    "bild_breite": size[0], "bild_hoehe": size[1], "_image": frame}
+        await self.commands.put({"kind": "screen_frame", "data": frame, "stopped": self.stopped})
         return {"status": "Die Bildschirmfreigabe ist aktiv.", "bereich": scope}
 
     async def share(self, scope, target, stopped):

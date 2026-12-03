@@ -259,7 +259,12 @@ final class RufusApp: NSObject, NSApplicationDelegate {
 
     @objc private func startLive() {
         guard live == nil, !paused, audio.isRunning else { updateStatus("Mikrofon ist nicht bereit"); return }
-        guard let key = Secret.read() else { editKey(); return }
+        guard let key = Secret.read() else {
+            disarmWake()
+            editKey()
+            armWake()
+            return
+        }
         let python = support.appendingPathComponent("venv/bin/python")
         guard FileManager.default.isExecutableFile(atPath: python.path),
               let script = Bundle.main.url(forResource: "gemini_live", withExtension: "py") else {

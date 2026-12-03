@@ -297,8 +297,7 @@ class MacScreen:
             frame = await asyncio.to_thread(self.capture)
         except (OSError, ValueError, subprocess.SubprocessError):
             return {"fehler": "macOS konnte das Bildschirmbild nicht aufnehmen."}
-        await self.commands.put({"kind": "screen_frame", "data": frame})
-        return {"status": "Bild des Hauptmonitors bereitgestellt.", "bereich": "hauptmonitor"}
+        return {"status": "Bild des Hauptmonitors bereitgestellt.", "bereich": "hauptmonitor", "_image": frame}
 
     @staticmethod
     def capture():

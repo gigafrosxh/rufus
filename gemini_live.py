@@ -136,12 +136,18 @@ async def send_commands(session, commands):
         if item["kind"] == "screen_frame" and (item.get("stopped") is None or not item["stopped"].is_set()):
             await session.send_realtime_input(video=types.Blob(data=item["data"], mime_type="image/jpeg"))
         if item["kind"] == "result":
+            image = item.get("image")
+            parts = [types.FunctionResponsePart(inline_data=types.FunctionResponseBlob(
+                data=image, mime_type="image/jpeg",
+            ))] if image else None
             await session.send_tool_response(
                 function_responses=types.FunctionResponse(
                     id=item["id"],
                     name=item["tool"],
                     response={"ergebnis": item["answer"]},
-                    scheduling=types.FunctionResponseScheduling.WHEN_IDLE,
+                    parts=parts,
+                    scheduling=(None if item["tool"] == "bildschirm"
+                                else types.FunctionResponseScheduling.WHEN_IDLE),
                 )
             )
 
@@ -176,7 +182,8 @@ async def receive_responses(session, player, commands):
                 answer = await asyncio.to_thread(desktop.run, call.name, call.args or {})
         if answer.get("fehler"):
             emit({"kind": "tool_status", "text": answer["fehler"]})
-        await commands.put({"kind": "result", "id": call.id, "tool": call.name, "answer": answer})
+        image = answer.pop("_image", None)
+        await commands.put({"kind": "result", "id": call.id, "tool": call.name, "answer": answer, "image": image})
 
     try:
         while True:
@@ -225,11 +232,11 @@ def process_turn(message, player, heard, pending, perform_local):
     return heard
 
 
-def desktop_tool(name, description, operations, **fields):
+def desktop_tool(name, description, operations, *, blocking=False, **fields):
     return types.FunctionDeclaration(
         name=name,
         description=description,
-        behavior=types.Behavior.NON_BLOCKING,
+        behavior=types.Behavior.BLOCKING if blocking else types.Behavior.NON_BLOCKING,
         parameters_json_schema={
             "type": "object",
             "properties": {"operation": {"type": "string", "enum": operations},
@@ -263,6 +270,7 @@ def live_config():
         desktop_tool(
             "bildschirm", "Sieht das Windows-Vordergrundfenster oder alle Monitore als Bild. Laufende Freigabe nur nach ausdrücklichem Wunsch.",
             ["ansehen", "freigabe_starten", "freigabe_beenden"],
+            blocking=True,
             bereich="aktives_fenster (Standard) oder alle_monitore (expliziter Wunsch).",
         ),
         desktop_tool(

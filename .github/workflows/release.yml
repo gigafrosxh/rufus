@@ -25,8 +25,13 @@ jobs:
     runs-on: ${{ matrix.runner }}
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
       - run: |
           python3 -m py_compile gemini_live.py macos_tools.py
+          python3 -m pip install -r requirements-macos.txt
+          python3 -c 'import gemini_live, macos_tools; assert gemini_live.live_config().tools'
           version="$(cat VERSION)"
           bash macos/build.sh dist "$version"
           ditto -c -k --sequesterRsrc --keepParent dist "rufus-macos-${{ matrix.arch }}-v$version.zip"
